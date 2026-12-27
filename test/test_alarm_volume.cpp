@@ -19,7 +19,7 @@ static void theMaximumIsTheToneTheCoreWrites() {
 }
 
 static void anUnknownLevelIsTheMaximum() {
-    for (int level : {-1, 0, 5, 100}) {
+    for (int level : {-1, 0, 11, 100}) {
         assert(alarmVolumeOrMax(level) == ALARM_VOLUME_MAX);
         assert(alarmVolumeDuty(level) == alarmVolumeDuty(ALARM_VOLUME_MAX));
     }

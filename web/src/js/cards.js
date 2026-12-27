@@ -115,6 +115,22 @@ function numberInput(key, { units } = {}) {
 }
 
 /**
+ * Build a volume slider with its level beside it, and write the level to the draft as it moves.
+ * @param {string} key - Volume setting to bind.
+ * @returns {HTMLElement}
+ */
+function volumeInput(key) {
+    const range = el("input", { type: "range", min: 1, max: ALARM_VOLUME_MAX, step: 1, id: idFor(key), name: key })
+    range.value = String(form.get(key))
+    const out = el("output", { for: range.id }, range.value)
+    range.addEventListener("input", () => {
+        out.textContent = range.value
+        form.set(key, Number(range.value))
+    })
+    return el("div.volume-row", icon("speaker"), range, out)
+}
+
+/**
  * Build a labelled on/off switch initialized from the draft and write its boolean value on change.
  * @param {string} key - Boolean setting to bind.
  * @param {string} title - Switch label.
@@ -1122,8 +1138,8 @@ function alarmCard(a) {
                 field(key("snooze_interval"), "Snooze for", selectInput(key("snooze_interval"), a.snoozes, { numeric: true }),
                     "At least the repeat time, so snoozing never brings the alert back sooner.")),
             field(key("melody"), "Alert sound", el("div.stack", el("div.row", preset, tryIt), melody), "Choose a sound or enter a custom RTTTL melody."),
-            field(key("volume"), "Volume", selectInput(key("volume"), ALARM_VOLUMES, { numeric: true }),
-                "Some sounds change more than others. Check with Try on clock, from where you need to hear it, before relying on a lower volume."),
+            field(key("volume"), "Volume", volumeInput(key("volume")),
+                "10 is the loudest the buzzer can be. Some sounds change more than others: check with Try on clock, from where you need to hear it, before relying on a lower volume."),
             alertWindows(a))
     })
     fs.append(body)

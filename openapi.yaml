@@ -241,9 +241,10 @@ paths:
                   example: high:d=4,o=5,b=125:4e7,p,4e7
                 volume:
                   type: integer
-                  enum: [1, 2, 3, 4]
-                  default: 4
-                  description: Volume level, from 1 (low) to 4 (maximum).
+                  minimum: 1
+                  maximum: 10
+                  default: 10
+                  description: Volume level, from 1 (quietest) to 10 (loudest).
       responses:
         '200':
           description: Melody accepted
@@ -1097,10 +1098,10 @@ components:
         alarm_no_data_repeat_interval_seconds: { type: integer, enum: [60, 120, 300, 600, 900, 1200, 1800] }
         alarm_no_data_alert_windows: { type: array, items: { $ref: '#/components/schemas/AlertWindow' } }
         alarm_no_data_melody: { type: string }
-        alarm_high_volume: { type: integer, enum: [1, 2, 3, 4], default: 4 }
-        alarm_low_volume: { type: integer, enum: [1, 2, 3, 4], default: 4 }
-        alarm_urgent_low_volume: { type: integer, enum: [1, 2, 3, 4], default: 4 }
-        alarm_no_data_volume: { type: integer, enum: [1, 2, 3, 4], default: 4 }
+        alarm_high_volume: { type: integer, minimum: 1, maximum: 10, default: 10 }
+        alarm_low_volume: { type: integer, minimum: 1, maximum: 10, default: 10 }
+        alarm_urgent_low_volume: { type: integer, minimum: 1, maximum: 10, default: 10 }
+        alarm_no_data_volume: { type: integer, minimum: 1, maximum: 10, default: 10 }
         alarm_intensive_mode: { type: boolean }
         librelinkup_email: { type: string, format: email, writeOnly: true }
         librelinkup_password: { type: string, writeOnly: true }

@@ -214,7 +214,8 @@ const NO_DATA_SNOOZES = [[10, "10 minutes"], [20, "20 minutes"], [30, "30 minute
 const NO_DATA_MINUTES = [[10, "10 minutes"], [15, "15 minutes"], [20, "20 minutes"], [30, "30 minutes"], [45, "45 minutes"], [60, "1 hour"]]
 const REPEATS = [[60, "1 minute"], [120, "2 minutes"], [300, "5 minutes"], [600, "10 minutes"], [900, "15 minutes"], [1200, "20 minutes"], [1800, "30 minutes"]]
 // Volume levels as in src/AlarmVolume.h. The maximum is the loudest the buzzer can be.
-const ALARM_VOLUMES = [[4, "Maximum"], [3, "High"], [2, "Medium"], [1, "Low"]]
+const ALARM_VOLUME_MAX = 10
+const ALARM_VOLUMES = Array.from({ length: ALARM_VOLUME_MAX }, (_, i) => [i + 1])
 const WIFI_TYPES = [["wpa_psk", "WPA-PSK"], ["wpa_eap", "WPA-EAP"]]
 const BRIGHTNESS_MODES = [["auto_linear", "Auto: balanced", 100], ["auto_dimmed", "Auto: for darker rooms", 101],
     ["red", "Red", 102], ["manual", "Manual", null]]
@@ -610,7 +611,7 @@ function normalizeLoaded(c) {
     for (const a of ALARMS) {
         if (!inOptions(out[`alarm_${a.t}_repeat_interval_seconds`], REPEATS)) out[`alarm_${a.t}_repeat_interval_seconds`] = 300
         // The firmware plays an unknown volume at the maximum.
-        if (!inOptions(out[`alarm_${a.t}_volume`], ALARM_VOLUMES)) out[`alarm_${a.t}_volume`] = 4
+        if (!inOptions(out[`alarm_${a.t}_volume`], ALARM_VOLUMES)) out[`alarm_${a.t}_volume`] = ALARM_VOLUME_MAX
     }
     // Like the firmware, take a face without an active flag as switched off.
     const active = activeFaceIds(out.faces)

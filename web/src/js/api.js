@@ -292,7 +292,7 @@ const api = (() => {
     /**
      * Send an RTTTL melody to the clock for immediate playback without saving settings.
      * @param {string} rtttl - Melody to play on the clock.
-     * @param {number} volume - Volume level, one of ALARM_VOLUMES.
+     * @param {number} volume - Volume level, from 1 to ALARM_VOLUME_MAX.
      * @returns {Promise<ApiReply<ActionStatus>>}
      */
     const tryAlarm = (rtttl, volume) => request("POST", "/api/alarm", { body: { rtttl, volume } })

@@ -192,6 +192,8 @@ input:disabled, select:disabled, button:disabled { opacity: .5; cursor: not-allo
 .sim-controls > summary + * { margin-top: var(--space-3); }
 .range-row { display: grid; grid-template-columns: 92px 1fr 64px; align-items: center; gap: var(--space-3); }
 .range-row output { font: 600 13px/18px var(--mono); text-align: right; }
+.volume-row { display: grid; grid-template-columns: auto 1fr 24px; align-items: center; gap: var(--space-3); min-height: 32px; }
+.volume-row output { font: 600 13px/18px var(--mono); text-align: right; }
 input[type=range] { width: 100%; accent-color: var(--cyan); margin: 0; }
 .sim-slider { display: grid; gap: 4px; min-width: 0; padding-bottom: 4px; }
 .sim-field { display: grid; gap: var(--space-2); min-width: 0; grid-template-columns: minmax(0, 1fr); }
