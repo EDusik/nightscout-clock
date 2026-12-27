@@ -1,6 +1,7 @@
 #ifndef VALUEANDAGELAYOUT_H
 #define VALUEANDAGELAYOUT_H
 
+#include <initializer_list>
 #include <string>
 
 #include "TallText.h"
@@ -8,18 +9,25 @@
 // Where the Value and age face puts its parts.
 // This header stays free of Arduino dependencies so that test/ can compile it on the host.
 
+enum class TrendStyle {
+    ARROW,  // the arrow, or the X of old data
+    DOTS,   // the colored dots in the last column
+    NONE,
+};
+
 struct ValueAndAgeLayout {
+    TallFont font;
     int valueX;
+    TrendStyle trend;
+    int arrowX;  // only for TrendStyle::ARROW
     std::string age;
     int ageLastColumn;
 };
 
-// The value ends here, two dark columns more than it needs before the age, so that the two do not read
-// as one number. A wider one starts at column 0 and ends further right.
+constexpr int LAST_COLUMN = 31;
+constexpr int TREND_ARROW_WIDTH = 5;
+// The value ends here, or further right when it is wider, so the arrow mostly stays in one place.
 constexpr int VALUE_LAST_COLUMN = 17;
-constexpr int AGE_FIRST_COLUMN = 21;
-constexpr int AGE_LAST_COLUMN = 29;
-constexpr int TREND_COLUMN = 31;
 
 // Width in pixels of an age in the medium font, whose digits and letters are 3 wide and ' is 1 wide.
 inline int ageTextWidth(const std::string& age) {
@@ -30,25 +38,31 @@ inline int ageTextWidth(const std::string& age) {
     return width;
 }
 
-// Values of 20.0 mmol/L and up reach into the age's columns. An old reading has no trend, so its age can
-// use that column; otherwise the minute sign gives way.
+// The value, a trend arrow and the age, one dark column apart. The digits are wide when the three fit
+// so, and narrow otherwise. Two-digit minutes have no room for their '.
 inline ValueAndAgeLayout layOutValueAndAge(const std::string& value, std::string age, bool dataIsOld) {
-    const int valueWidth = tallTextWidth(value.c_str());
-    const int valueX = valueWidth > VALUE_LAST_COLUMN + 1 ? 0 : VALUE_LAST_COLUMN + 1 - valueWidth;
-    const int ageStart = valueX + valueWidth + 1;
-
-    int lastColumn = AGE_LAST_COLUMN;
-    if (dataIsOld && ageStart + ageTextWidth(age) - 1 > lastColumn) {
-        lastColumn = TREND_COLUMN;
+    const std::string fullAge = age;
+    if (age.size() == 3 && age.back() == '\'') {
+        age.pop_back();
     }
-    if (ageStart + ageTextWidth(age) - 1 > lastColumn) {
-        if (age.back() == '\'') {
-            age.pop_back();
-        } else {
-            age = "--";  // 10 hours or more beside such a value: long out of date
+    for (const TallFont font : {TallFont::WIDE, TallFont::NARROW}) {
+        const int width = tallTextWidth(value.c_str(), font);
+        const int valueX = width > VALUE_LAST_COLUMN + 1 ? 0 : VALUE_LAST_COLUMN + 1 - width;
+        const int arrowX = valueX + width + 1;
+        if (arrowX + TREND_ARROW_WIDTH + 1 + ageTextWidth(age) <= LAST_COLUMN + 1) {
+            return ValueAndAgeLayout{font, valueX, TrendStyle::ARROW, arrowX, age, LAST_COLUMN};
         }
     }
-    return ValueAndAgeLayout{valueX, age, lastColumn};
+
+    // From 20.0 mmol/L with two-digit minutes the trend is dots, and an age of 10 hours or more takes
+    // the place of the X.
+    const TallFont font =
+        tallTextWidth(value.c_str(), TallFont::WIDE) + 1 + ageTextWidth(fullAge) <= LAST_COLUMN + 1 &&
+                dataIsOld
+            ? TallFont::WIDE
+            : TallFont::NARROW;
+    return dataIsOld ? ValueAndAgeLayout{font, 0, TrendStyle::NONE, 0, fullAge, LAST_COLUMN}
+                     : ValueAndAgeLayout{font, 0, TrendStyle::DOTS, 0, fullAge, LAST_COLUMN - 2};
 }
 
 #endif

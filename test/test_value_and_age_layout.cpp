@@ -2,6 +2,7 @@
 
 #include <cassert>
 #include <cstdio>
+#include <initializer_list>
 #include <string>
 
 #include "BGDisplayValueText.h"
@@ -13,7 +14,7 @@ static void everyValueFitsBesideEveryAge() {
         for (int sgv = 1; sgv <= 600; sgv++) {
             const std::string value = formatReading(sgv, mmol);
             for (const char character : value) {
-                assert(tallGlyph(character) != nullptr);
+                assert(tallGlyph(character, TallFont::WIDE) != nullptr);
             }
             for (long long minutes = -10; minutes < 3 * 24 * 60; minutes += minutes < 60 ? 1 : 30) {
                 for (const bool old : {false, true}) {
@@ -23,29 +24,48 @@ static void everyValueFitsBesideEveryAge() {
                     }
                     const ValueAndAgeLayout layout =
                         layOutValueAndAge(value, readingAgeText(minutes * 60), old);
-                    const int valueEnd = layout.valueX + tallTextWidth(value.c_str());
+                    const int valueEnd = layout.valueX + tallTextWidth(value.c_str(), layout.font);
                     const int ageStart = layout.ageLastColumn - ageTextWidth(layout.age) + 1;
                     assert(layout.valueX >= 0);
-                    assert(ageStart > valueEnd);
-                    assert(layout.ageLastColumn <= (old ? TREND_COLUMN : AGE_LAST_COLUMN));
-                    // In mg/dL the age is never shortened.
-                    assert(mmol || layout.age == readingAgeText(minutes * 60));
+                    if (layout.trend == TrendStyle::ARROW) {
+                        assert(layout.arrowX > valueEnd);
+                        assert(ageStart > layout.arrowX + TREND_ARROW_WIDTH);
+                    } else {
+                        assert(ageStart > valueEnd);
+                    }
+                    assert(layout.ageLastColumn <= LAST_COLUMN);
+                    if (layout.trend == TrendStyle::DOTS) {
+                        assert(layout.ageLastColumn < LAST_COLUMN - 1);
+                    }
+                    // A current reading always shows its trend, and in mg/dL always as the arrow.
+                    assert(old || layout.trend != TrendStyle::NONE);
+                    assert(old || mmol || layout.trend == TrendStyle::ARROW);
                 }
             }
         }
     }
 }
 
-static void theMinuteSignGivesWayToAWideValue() {
-    assert(layOutValueAndAge("22.2", "9'", false).age == "9'");
-    assert(layOutValueAndAge("22.2", "12'", false).age == "12");
-    assert(layOutValueAndAge("22.2", "16'", true).age == "16'");
-    assert(layOutValueAndAge("22.2", "23h", true).age == "--");
+static void digitsAreWideUnlessTheArrowNeedsTheRoom() {
+    assert(layOutValueAndAge("124", "2'", false).font == TallFont::WIDE);
+    assert(layOutValueAndAge("188", "12'", false).font == TallFont::WIDE);
+    assert(layOutValueAndAge("243", "9'", false).font == TallFont::WIDE);
+    assert(layOutValueAndAge("243", "12'", false).font == TallFont::NARROW);
+}
+
+static void onlyTwoDigitMinutesLoseTheirSign() {
+    assert(layOutValueAndAge("124", "9'", false).age == "9'");
+    assert(layOutValueAndAge("124", "12'", false).age == "12");
+    assert(layOutValueAndAge("124", "2h", true).age == "2h");
+    assert(layOutValueAndAge("22.2", "12'", false).trend == TrendStyle::DOTS);
+    assert(layOutValueAndAge("22.2", "12'", false).age == "12'");
+    assert(layOutValueAndAge("222", "23h", true).age == "23h");
 }
 
 int main() {
     everyValueFitsBesideEveryAge();
-    theMinuteSignGivesWayToAWideValue();
+    digitsAreWideUnlessTheArrowNeedsTheRoom();
+    onlyTwoDigitMinutesLoseTheirSign();
     std::puts("value and age layout: ok");
     return 0;
 }
