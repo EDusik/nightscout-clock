@@ -6,16 +6,16 @@ reading as old after 15 minutes instead of 20.
 **Why:** The age bars stop at five minutes and only change color after that, so readings of 6 and 19 minutes
 look the same.
 
-**Architecture:** A new face, `value_and_age`, reuses the trend dots and age bars the other faces
+**Architecture:** A new face, `value_and_age`, reuses the trend arrow and age dots the other faces
 share. The age text lives in an Arduino-free header with host tests. No new setting, request or route.
 
 ## Behavior
 
-| Age of the reading | Age text | Color of the age and the bars | Value and trend |
+| Age of the reading | Age text | Color of the age and the bars | Value and arrow |
 |---|---|---|---|
-| Under 6 minutes | `0'` to `5'` | White, bars green | Glucose color, trend dots |
-| 6 to 15 minutes | `6'` to `15'` | Yellow | Glucose color, trend dots |
-| Over 15 minutes | `15'` to `59'`, `1h`, `1d` | Old-data color | Old-data color, no trend |
+| Under 6 minutes | `0'` to `5'` | White, bars green | Glucose color, arrow |
+| 6 to 15 minutes | `6'` to `9'`, `10` to `15` | Yellow | Glucose color, arrow |
+| Over 15 minutes | `15` to `59`, `1h`, `1d` | Old-data color | Old-data color, X |
 
 - The age counts from the sensor's measurement, not from the clock's last request.
 - It rounds down. A reading up to 5 minutes ahead of the clock is `0'`; further ahead, the clock does not know
@@ -24,17 +24,21 @@ share. The age text lives in an Arduino-free header with host tests. No new sett
 
 ## Layout
 
-32 x 8 LEDs. The value is the largest thing on the panel:
+32 x 8 LEDs. The value is the largest thing on the panel, one dark column apart from the arrow, and the arrow
+from the age:
 
-- Value: bold digits of 6 x 7 LEDs from `src/TallText.h`, ending at column 17. Three digits without a 1 take
-  20 columns and end at column 19. The large font's three digits take 23, too many beside an age.
-- Age: medium font, digits of 3 x 5 LEDs, ending at column 29. The minute sign `'` takes one column where an
-  `M` takes five.
-- Trend: the colored dots of the Glucose graph and value face, in column 31. An arrow takes five columns.
-- Age dots: the bottom row of columns 21 to 29.
+- Value: bold digits of 6 x 7 LEDs from `src/TallText.h`, ending at column 17, or 19 for three digits without
+  a 1. The large font's digits are 7 wide, too wide beside an arrow and an age.
+- Arrow: 5 columns, right after the value. An X once data is old.
+- Age: medium font, digits of 3 x 5 LEDs, ending at column 31. Two-digit minutes leave out their `'`.
+- Age dots: the bottom row of columns 23 to 31.
 
-`src/ValueAndAgeLayout.h` places them, and its test tries every value with every age. In mg/dL everything
-fits. In mmol/L, from 20.0, a two-digit age loses its `'`, and an age of 10 hours or more shows as `--`.
+When these do not fit, `src/ValueAndAgeLayout.h` gives way in this order. Its test tries every value with
+every age:
+
+1. The value takes digits 5 wide, for example 243 with an age of 12 minutes.
+2. From 20.0 mmol/L with two-digit minutes, the trend is the colored dots of Glucose graph and value.
+3. An age of 10 hours or more takes the place of the X.
 
 ## Decisions
 
@@ -48,8 +52,8 @@ fits. In mmol/L, from 20.0, a two-digit age loses its `'`, and an age of 10 hour
 - **Big text's "Late after 15 min" color now needs a longer custom time,** since late must come before old.
   The settings page already checks this and says what to change.
 
-- **Wide digits and trend dots.** The first version had digits of 4 x 7 LEDs and an arrow. They looked
-  stretched, so the value got the arrow's space.
+- **Wide digits and the arrow.** Digits of 4 x 7 LEDs looked stretched. Wide ones with trend dots instead of the
+  arrow were harder to read, so the arrow came back and the minute sign gives way from 10 minutes on.
 
 ## Tasks
 
@@ -74,5 +78,5 @@ fits. In mmol/L, from 20.0, a two-digit age loses its `'`, and an age of 10 hour
 
 - [ ] Build with `scripts/build.sh` and install with `scripts/ota.sh` or `scripts/build.sh --upload`.
 - [ ] Turn the face on, and compare the age with the data source's own app.
-- [ ] Cut the clock's data for over 15 minutes: the value turns to the old-data color and the trend dots go out.
+- [ ] Cut the clock's data for over 15 minutes: the value turns to the old-data color with an X.
 - [ ] With a low alarm on, check that it still repeats between 15 and 20 minutes.
