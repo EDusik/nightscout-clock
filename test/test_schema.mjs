@@ -539,3 +539,29 @@ test("the firmware migrates settings when it loads and before it saves them", ()
     assert.ok(save.indexOf("migrateSettings(") > 0 && save.indexOf("migrateSettings(") < save.indexOf('["config_version"] = CONFIG_VERSION'))
     assert.ok(save.indexOf('["config_version"] = CONFIG_VERSION') < save.indexOf("serializeJson("))
 })
+
+test("each alert has a volume that is the maximum from the factory", () => {
+    const factory = JSON.parse(read("data/config_initial.json"))
+    const manager = read("src/SettingsManager.cpp")
+    assert.match(read("src/AlarmVolume.h"), /ALARM_VOLUME_MAX = 10;/)
+    for (const t of [...ALERTS, "no_data"]) {
+        const key = `alarm_${t}_volume`
+        assert.equal(factory[key], 10)
+        assert.equal(tabOfKey(key), "alarms")
+        for (const volume of [1, 5, 10]) assert.deepEqual(errorsOf(validConfig({ [`alarm_${t}_enabled`]: true, [key]: volume })), {})
+        for (const volume of [0, 11, "", undefined]) assert.ok(errorsOf({ ...validConfig({ [`alarm_${t}_enabled`]: true }), [key]: volume })[key])
+        assert.match(manager, new RegExp(`alarmVolumeOrMax\\(\\(\\*doc\\)\\["${key}"\\]`))
+        assert.match(manager, new RegExp(`\\(\\*doc\\)\\["${key}"\\] = settings\\.${key};`))
+    }
+})
+
+test("a missing or unknown volume loads as the maximum, and a settings file cannot bring one in", () => {
+    const loaded = normalizeLoaded({ ...validConfig(), alarm_high_volume: undefined, alarm_low_volume: 0, alarm_urgent_low_volume: "2" })
+    assert.equal(loaded.alarm_high_volume, 10)
+    assert.equal(loaded.alarm_low_volume, 10)
+    assert.equal(loaded.alarm_urgent_low_volume, 2)
+    const merged = mergeSettingsFile({ alarm_high_volume: 1, alarm_low_volume: 11 }, validConfig(), { network: false, tzNames: TZ_NAMES })
+    assert.equal(merged.config.alarm_high_volume, 1)
+    assert.equal(merged.config.alarm_low_volume, 10)
+    assert.deepEqual(merged.kept, ["alarm_low_volume"])
+})
